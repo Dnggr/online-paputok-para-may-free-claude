@@ -16,11 +16,11 @@ let NT;
 // dumi, gasgas, at lapok: para hindi mukhang plastik
 const FUR='\nfloat fu=texture2D(uN,vL.xy*vec2(5.,2.2)+vL.z*3.).b,fv=texture2D(uN,vL.xy*.9+vL.z).g;diffuseColor.rgb*=mix(.45,1.25,smoothstep(.3,.7,fu))*mix(.7,1.12,fv);';
 const SW='\nvec3 sq=(modelMatrix*vec4(transformed,1.)).xyz;transformed.y+=(sin(uT*2.1+sq.x*.8)*.05+sin(uT*3.7+sq.x*2.3)*.02)/length(modelMatrix[1].xyz);transformed.z+=sin(uT*3.1+sq.x*1.3)*.05/length(modelMatrix[1].xyz);';
-const grime=(m,o={})=>{m.onBeforeCompile=s=>{s.uniforms.uN={value:NT};s.uniforms.uPow=G.pow;s.uniforms.uT=U.uT;
+const grime=(m,o={})=>{m.onBeforeCompile=s=>{s.uniforms.uN={value:NT};s.uniforms.uPow=G.pow;s.uniforms.uT=U.uT;s.uniforms.uLow=U.uLow;
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vWn;uniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>'+(o.sway?'\nvec3 wq=(modelMatrix*vec4(transformed,1.)).xyz;transformed.y+=(sin(uT*2.1+wq.x*.8)*.05+sin(uT*3.7+wq.x*2.3)*.02)/length(modelMatrix[1].xyz);':'')).replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vWn=normalize(mat3(modelMatrix)*objectNormal);');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vW,vWn;uniform sampler2D uN;uniform float uPow;float gW;
-vec3 tri3(vec3 p){vec3 b=abs(vWn);b=pow(b,vec3(4.));b/=b.x+b.y+b.z;return texture2D(uN,p.zy).rgb*b.x+texture2D(uN,p.xz).rgb*b.y+texture2D(uN,p.xy).rgb*b.z;}`)
+varying vec3 vW,vWn;uniform sampler2D uN;uniform float uPow,uLow;float gW;
+vec3 tri3(vec3 p){vec3 b=abs(vWn);b=pow(b,vec3(4.));b/=b.x+b.y+b.z+1e-5;if(uLow>.5)return b.z>.5?texture2D(uN,p.xy).rgb:b.y>.5?texture2D(uN,p.xz).rgb:texture2D(uN,p.zy).rgb;return texture2D(uN,p.zy).rgb*b.x+texture2D(uN,p.xz).rgb*b.y+texture2D(uN,p.xy).rgb*b.z;}`)
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 n1=tri3(vW*.17),n2=tri3(vW*.73);float gr=n1.r*.6+n2.g*.4;gW=0.;
 ${o.road?`diffuseColor.rgb*=mix(.35,1.,smoothstep(.25,.75,gr))*(.72+.56*texture2D(uN,vW.xz*2.1).b);gW=smoothstep(.5,.62,texture2D(uN,vW.xz*.06+.3).r*.7+n1.g*.3)*step(.5,vWn.y);diffuseColor.rgb*=1.-gW*.6;`
@@ -28,7 +28,7 @@ ${o.road?`diffuseColor.rgb*=mix(.35,1.,smoothstep(.25,.75,gr))*(.72+.56*texture2
  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor+(n2.g-.5)*.5,.06,1.);roughnessFactor=mix(roughnessFactor,.07,gW);`)
  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{float hh=(n2.g+n1.g*.5+tri3(vW*3.1).b*.35)*${o.bump||'.035'}*(1.-gW);vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gg=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gg);}`)
+if(uLow<.5){float hh=(n2.g+n1.g*.5+tri3(vW*3.1).b*.35)*${o.bump||'.035'}*(1.-gW);vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gg=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);vec3 nn=abs(dt)*normal-gg;float nl=dot(nn,nn);if(nl>1e-24)normal=nn/sqrt(nl);}`)
  .replace('#include <lights_fragment_maps>',`#ifdef USE_LIGHTMAP
 irradiance+=texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity*uPow;
 #endif`)};m.customProgramCacheKey=()=>'g'+JSON.stringify(o);return m};
@@ -38,8 +38,26 @@ const lit=(m,o={})=>{m.onBeforeCompile=s=>{s.uniforms.uPow=G.pow;s.uniforms.uKey
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vWn,vL;uniform sampler2D uN;uniform float uPow,uKey,uRed;').replace('#include <color_fragment>','#include <color_fragment>'+(o.fur?FUR:'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 {vec3 N=normalize(vWn);float lx=.55+.45*cos((vW.x+1.)*.52);float k=max(dot(N,normalize(vec3(-.45,.75,.6)))*.8+.2,0.),b=max(dot(N,normalize(vec3(.6,.3,-.75))),0.),v=1.-max(dot(normalize(vViewPosition),normal),0.);
 vec3 A=vec3(1.,.66,.40)*k*(.55+.5*lx)*uPow+vec3(.24,.22,.52)*(N.y*.4+.6)*.75+vec3(1.,.55,.3)*b*.5*uPow;A+=vec3(1.4,.1,.05)*uRed*k;
-reflectedLight.indirectDiffuse+=diffuseColor.rgb*A*uKey;reflectedLight.indirectSpecular+=(vec3(.5,.5,1.)*.22+vec3(1.,.6,.3)*uPow*.18*b)*pow(v,3.)*uKey;}`)};m.customProgramCacheKey=()=>'l'+JSON.stringify(o);return m};
+reflectedLight.indirectDiffuse+=diffuseColor.rgb*A*uKey;reflectedLight.indirectSpecular+=(vec3(.5,.5,1.)*.22+vec3(1.,.6,.3)*uPow*.18*b)*pow(clamp(v,0.,1.),3.)*uKey;}`)};m.customProgramCacheKey=()=>'l'+JSON.stringify(o);return m};
 export {lit};
+/* para sa walang GPU: ilaw kada vertex, isang texture. Baked na ilaw at kislap ng putok, naroon pa rin */
+export const CL={p:{value:[0,1,2].map(()=>new THREE.Vector3())},c:{value:[0,1,2].map(()=>new THREE.Color(0,0,0))},h:{value:new THREE.Color(0,0,0)},s:{value:new THREE.Color(0,0,0)},d:{value:new THREE.Vector3(0,1,0)}};
+const CM_=new WeakMap();export function cheap(m){let c=CM_.get(m);if(c)return c;c=new THREE.MeshBasicMaterial({vertexColors:m.vertexColors,map:m.map,side:m.side,lightMap:m.lightMap,lightMapIntensity:m.lightMapIntensity,transparent:m.transparent,opacity:m.opacity,stencilWrite:m.stencilWrite,stencilRef:m.stencilRef,stencilFunc:m.stencilFunc,stencilZPass:m.stencilZPass});c.color=m.color;
+ const e=m.emissive?m.emissive.clone().multiplyScalar(m.emissiveIntensity):new THREE.Color(0,0,0),bk=!!m.lightMap;
+ c.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPow:G.pow,uKey:G.key,uRed:G.red,lp:CL.p,lc:CL.c,lh:CL.h,ls:CL.s,ld:CL.d,uE:{value:e}});
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLi;uniform vec3 lp[3],lc[3],lh,ls,ld;uniform float uPow,uKey,uRed;').replace('#include <project_vertex>',`#include <project_vertex>
+{vec4 q=vec4(transformed,1.);vec3 n=normal;
+#ifdef USE_SKINNING
+n=objectNormal;
+#endif
+#ifdef USE_INSTANCING
+q=instanceMatrix*q;n=mat3(instanceMatrix)*n;
+#endif
+vec3 w=(modelMatrix*q).xyz;n=normalize(mat3(modelMatrix)*n+vec3(0.,1e-5,0.));vLi=(lh*(.62+.38*n.y)+ls*max(dot(n,ld),0.))*.318;
+for(int i=0;i<3;i++){vec3 D=lp[i]-w;float r=length(D)+.01;vLi+=lc[i]*(.318*max(dot(n,D/r),0.)*pow(r,-1.6)*max(0.,1.-r/60.));}
+${bk?'':`float lx=.55+.45*cos((w.x+1.)*.52),k=max(dot(n,vec3(-.424,.707,.566))*.8+.2,0.),b=max(dot(n,vec3(.608,.304,-.76)),0.);vLi+=(vec3(1.,.66,.40)*k*(.55+.5*lx)*uPow+vec3(.24,.22,.52)*(n.y*.4+.6)*.75+vec3(1.,.55,.3)*b*.5*uPow+vec3(1.4,.1,.05)*uRed*k)*uKey;`}}`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLi;uniform float uPow;uniform vec3 uE;').replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;',`vec3 outgoingLight=diffuseColor.rgb*(vLi${bk?'+texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity*uPow*.318*.86':''})+uE;`)};
+ c.customProgramCacheKey=()=>'c'+(bk?1:0);CM_.set(m,c);return c}
 export const std=(o)=>lit(new THREE.MeshStandardMaterial(o));
 export async function build(scene,hi){
  NT=noiseTex();const[w,p,ls,lr,...tx]=await Promise.all([load(worldB),load(peopleB),tex(lmS),tex(lmR),tex(t1),tex(t2),tex(t3),tex(t4),tex(t5),tex(t6)]);

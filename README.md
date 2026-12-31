@@ -13,6 +13,10 @@ Isang `index.html` lang. Walang back-end, walang ibang file na kailangan. Buksan
 - Kaladkarin ang eksena para umikot ang camera
 - Eksaktong 12:00 AM ng 2027 (oras sa Pilipinas), kusang lalabas si Goodbye Sarah
 
+## Mabagal o itim ang screen?
+
+Kusang sinusukat ng site ang bilis ng device at pumipili ng kalidad (cellphone, laptop, kahit walang GPU). Kung gusto mong pilitin, idagdag sa dulo ng link: `?q=0` (pinakamagaan) hanggang `?q=3` (pinakamaganda).
+
 ## Magdagdag ng sariling paputok
 
 Sa `src/data.js`, magdagdag ng linya sa `PAPUTOK`, tapos:

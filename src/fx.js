@@ -4,7 +4,7 @@ export const TAU=Math.PI*2,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.ran
 export const hex=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
 export const C={white:hex('#ffffff'),cream:hex('#ffe9a8'),gold:hex('#ffbe3c'),orange:hex('#ff8a2a'),red:hex('#ff3a28'),crim:hex('#ff2456'),pink:hex('#ff5cae'),vio:hex('#b45cff'),blue:hex('#5470ff'),sky:hex('#3fb8ff'),teal:hex('#2fe6c0'),green:hex('#62f050'),silver:hex('#cfe0ff')};
 export const FEST=[[C.gold,C.cream],[C.pink,C.vio],[C.sky,C.white],[C.red,C.gold],[C.teal,C.sky],[C.green,C.gold],[C.vio,C.blue],[C.orange,C.crim],[C.pink,C.silver],[C.blue,C.red],[C.crim,C.white]];
-export const U={uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uFlash:{value:new THREE.Color(0,0,0)},uAmb:{value:new THREE.Color(.16,.13,.24)},uFloor:{value:-.13},uPx:{value:1},uGain:{value:1}};
+export const U={uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uFlash:{value:new THREE.Color(0,0,0)},uAmb:{value:new THREE.Color(.16,.13,.24)},uFloor:{value:-.13},uPx:{value:1},uGain:{value:1},uLow:{value:0}};
 const ST=20;
 export class Sparks{
  constructor(n){this.n=n;this.i=0;this.lo=1e9;this.hi=-1;this.wrap=false;const a=this.a=new Float32Array(n*ST);for(let i=0;i<n;i++)a[i*ST+3]=-99;
@@ -26,7 +26,7 @@ void main(){float t=uT-aP.w,L=aV.w;vG=0.;if(t<0.||t>L||aP.w<-50.){gl_Position=ve
  vec2 A=h.xy/h.w*uRes,B=b.xy/b.w*uRes,d=A-B;float ln=length(d);d=ln<1.?vec2(0.,1.):d/ln;float w=max(s,1.15);a*=min(1.,s/1.15+.25);
  vec2 n=vec2(-d.y,d.x);vec4 o=mix(b,h,position.y);vec2 px=n*position.x*w+d*(position.y*2.-1.)*w;o.xy+=px/uRes*o.w;gl_Position=o;vQ=position.xy;vC=vec4(mix(col,vec3(1.,.96,.88),smoothstep(.72,1.,l)*.65)*aE.w,a);}`,
  fragmentShader:`uniform float uM,uGain;varying vec4 vC;varying vec2 vQ;varying float vG;void main(){float a;vec3 c=vC.rgb;
- if(vG>.5){float r=length(vQ);if(r>1.)discard;a=(exp(-r*r*5.)-.0067)*vC.a;}else{a=(1.-vQ.x*vQ.x)*pow(vQ.y,1.5)*vC.a;c=mix(c,vec3(1.,.97,.9)*max(c.r,max(c.g,c.b)),smoothstep(.86,1.,vQ.y)*.6);}
+ if(vG>.5){float r=length(vQ);if(r>1.)discard;a=(exp(-r*r*5.)-.0067)*vC.a;}else{a=max(0.,1.-vQ.x*vQ.x)*pow(clamp(vQ.y,0.,1.),1.5)*vC.a;c=mix(c,vec3(1.,.97,.9)*max(c.r,max(c.g,c.b)),smoothstep(.86,1.,vQ.y)*.6);}
  gl_FragColor=vec4(c*a*uGain*(uM>.5?.2:1.),1.);}`,...(m?{stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc}:{})});
   this.mesh=new THREE.Mesh(g,mat(0));this.mirror=new THREE.Mesh(g,mat(1));for(const m of[this.mesh,this.mirror])m.frustumCulled=false;this.mesh.renderOrder=20;this.mirror.renderOrder=4}
  // drag, gravity, haba ng buntot, mode(0 plain 1 kindat 2 crackle 3 glow)
@@ -35,6 +35,7 @@ void main(){float t=uT-aP.w,L=aV.w;vG=0.;if(t<0.||t>L||aP.w<-50.){gl_Position=ve
   const q=i/ST;if(q<this.lo)this.lo=q;if(q>this.hi)this.hi=q}
  glow(x,y,z,r,life,c,b=1,o={}){this.add(x,y,z,o.vx||0,o.vy||0,o.vz||0,life,c,{s:r,tr:0,m:3,k:1,g:0,b,d:o.d})}
  flush(){this.b.clearUpdateRanges();if(this.wrap){this.b.needsUpdate=true}else if(this.hi>=0){this.b.addUpdateRange(this.lo*ST,(this.hi-this.lo+1)*ST);this.b.needsUpdate=true}this.lo=1e9;this.hi=-1;this.wrap=false}
+ cap(n){n=Math.min(n,this.a.length/ST);this.n=n;this.g.instanceCount=n;if(this.i>=n){this.i=0;this.wrap=true}}
  clear(){for(let i=0;i<this.n;i++)this.a[i*ST+3]=-99;this.lo=0;this.hi=this.n-1}}
 function puffTex(){const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');for(let i=0;i<46;i++){const a=rnd(TAU),d=rnd(1)**.6*34,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,R=rnd(10,27),q=rnd()<.5?255:150,r=g.createRadialGradient(x,y,0,x,y,R);r.addColorStop(0,`rgba(${q},${q},${q},.2)`);r.addColorStop(1,`rgba(${q},${q},${q},0)`);g.fillStyle=r;g.fillRect(0,0,n,n)}const t=new THREE.CanvasTexture(c);return t}
 export class Smoke{
