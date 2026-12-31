@@ -58,7 +58,7 @@ class Pap{constructor(x,z,sc=1){this.x=x;this.z=z;this.k=sc;this.g=new THREE.Gro
   this.it=it;this.t=it.t;const m=this.m=meta(it.t),s=this.s=SC[it.t]*this.k,o=this.o=new THREE.Group();this.fly=new THREE.Group();o.scale.setScalar(s);o.add(this.fly);this.g.add(o);this.blob.visible=true;this.g.visible=true;this.dead=0;
   const src=(it.t==='tube'?N.tube:N['pk_'+it.t]).clone();src.position.set(0,it.t==='tube'?.42:0,0);src.rotation.set(0,0,0);src.scale.setScalar(1);this.src=src;
   if(it.t==='tube'){src.scale.setScalar(1);const bl=new THREE.Mesh(BXG,R.vc2);for(const i of[-.55,.55]){const b=bl.clone();b.scale.set(.2,.12,.62);b.position.set(i,.06,0);b.castShadow=true;o.add(b)}}
-  this.kids={};src.traverse(q=>{this.kids[q.name]=q});this.lab=null;const cs=[];src.traverse(q=>{if(q.isMesh)cs.push(q)});for(const q of cs){if(/label/.test(q.name)){this.lab=q;q.userData.own=1;q.material=std({color:'#fff',roughness:.55});q.material.map=this.tex=label(m.ar||2,show?it.n:'',it.c)}else if(TINT[it.t]&&TINT[it.t].test(q.name)){q.userData.own=1;q.material=std({vertexColors:true,roughness:.42,color:tint(it.c)})}q.castShadow=true}
+  this.kids={};src.traverse(q=>{this.kids[q.name]=q});this.lab=null;const cs=[];src.traverse(q=>{if(q.isMesh)cs.push(q)});for(const q of cs){if(/label/.test(q.name)){this.lab=q;q.userData.own=1;q.material=std({color:'#fff',roughness:.55});q.material.map=this.tex=label(m.ar||2,show?it.n:'',it.c,it.t==='drum'?.78:1)}else if(TINT[it.t]&&TINT[it.t].test(q.name)){q.userData.own=1;q.material=std({vertexColors:true,roughness:.42,color:tint(it.c)})}q.castShadow=true}
   (it.t==='kwitis'?o:this.fly).add(src);if(it.t==='kwitis'){for(const k of['kw_fly','kw_label'])this.fly.attach(this.kids[k])}
   this.fz=fuseMesh(m.fuse);this.fz.userData.fz=1;this.fly.add(this.fz);this.fz.burn(0);this.burn=0;this.shown=show;return this}
  name(){paint(this.tex.image,this.it.n,this.it.c);this.tex.needsUpdate=true;this.shown=true}
@@ -146,7 +146,7 @@ async function barangay(){const k=tok;setState('barangay');Object.values(ppl).fo
  setName('BUONG BARANGAY!');setCap('Nahawa na ang lahat. Wala nang makakapigil.');btn('Laktawan, kay Sarah na','sm',1);
  shot(e=>{const z=land()?24:33,u=Math.min(e/10,1);return{p:v3(lerp(-13,9,u),lerp(3,9.5,ease(u)),lerp(z*.8,z,u)),t:v3(lerp(-9,4,u),lerp(4,7.5,u),-4),f:46}},1.6);
  const L=EX.slice().sort((a,b)=>a.x-b.x);L.forEach((s,i)=>after(.5+i*.52,()=>quick(s)));A.cheer(3);
- for(let i=0;i<74;i++)after(.8+i*.115+rnd(.08),()=>{const x=rnd(-27,27);X.shell(x,rnd()<.5?-1.5:4,x+rnd(-4,4),rnd(10,21),rnd(-26,-7),rnd(4,8),{y0:rnd()<.5?6:.3,sil:i%3,v:.4,d:rnd(.7,1.2)})});
+ for(let i=0;i<74;i++)after(.8+i*.115+rnd(.08),()=>{const w=!land(),x=w?rnd(-15,15)+lerp(-7,4,i/74):rnd(-27,27);X.shell(x,rnd()<.5?-1.5:4,x+rnd(-4,4),rnd(10,21)*(w?1.3:1),rnd(-26,-7),rnd(4,8),{y0:rnd()<.5?6:.3,sil:i%3,v:.4,d:rnd(.7,1.2)})});
  for(let i=0;i<46;i++)after(1+rnd(8),()=>X.pop(P(rnd(-22,22),rnd(.1,1),rnd(3,8)),.5));for(let i=0;i<4;i++)after(1.4+i*2,()=>crowd(Object.values(ppl),'h',2,1.7));after(3,()=>{A.alarm(4);A.dog();A.dog(.7)});
  await wait(10.4);chk(k)}
 /* ---------- GOODBYE SARAH ---------- */
@@ -183,8 +183,8 @@ function street(){R.root.visible=true;R.map.visible=false;R.sky.visible=true;B.m
 /* ---------- FINALE: sandamakmak na fireworks ---------- */
 async function finale(){const k=tok;setState('finale');street();EX.concat(ST).forEach(s=>s.dead||s.hide());R.win.forEach(w=>{w.userData.on=1});homes();const pos={tatay:[.6,5.2],nanay:[-3.6,5.1],lolo:[-5.6,4.6],tita:[2.9,5.0],bata:[-1.9,6],bata2:[-.6,5.7]};for(const n in pos){ppl[n].put(...pos[n],Math.PI+rnd(-.35,.35));ppl[n].mode='cheer';ppl[n].def='cheer'}ppl.lolo.mode='watch';aspin.put(4.6,5.4,2.4);aspin.mode='ears';
  cut(e=>({p:v3(-1,1.2,14),t:v3(-1,4,-3),f:50}));shot(e=>{const u=Math.min(e/26,1),a=Math.sin(e*.13)*.32,z=lerp(land()?12:14,land()?27:34,ease(u));return{p:v3(-1+Math.sin(a)*z,lerp(1.1,7.5,ease(Math.min(1,u*1.2))),4+Math.cos(a)*z),t:v3(-1,lerp(land()?5:6.4,land()?9.5:10,ease(u)),-7),f:land()?52:58}},2.2);wexpT=0;
- setName('Happy New Year!');setCap('Buo pa rin ang barangay. Manigong Bagong Taon!');btn('Ulitin mula umpisa','go');A.lang();A.cheer(3);
- const S=(x,o={})=>X.shell(o.x0??x*.7,o.z0??-3,x,o.y??rnd(11,22),o.z??rnd(-30,-10),o.R??rnd(6,10),{y0:6,sil:rnd()<.6,v:.45,...o});const ok=()=>state==='finale'&&k===tok;const at=(t,f)=>after(t,()=>ok()&&f());
+ if(!land())U.uGain.value=.62;setName('Happy New Year!');setCap('Buo pa rin ang barangay. Manigong Bagong Taon!');btn('Ulitin mula umpisa','go');A.lang();A.cheer(3);
+ const S=(x,o={})=>{const w=!land();/* patayong phone: ipasok sa kita ng camera at itaas */if(w)x*=.78;X.shell(o.x0??x*.7,o.z0??-3,x,(o.y??rnd(11,22))*(w?1.36:1),o.z??rnd(-30,-10),o.R??rnd(6,10),{y0:6,sil:rnd()<.6,v:.45,...o})};const ok=()=>state==='finale'&&k===tok;const at=(t,f)=>after(t,()=>ok()&&f());
  const fan=(t,n,o)=>{for(let i=0;i<n;i++)at(t+i*(o.g||.07),()=>S(lerp(-(o.w||21),o.w||21,n===1?.5:i/(n-1)),{y:o.y||14+Math.sin(i/(n-1||1)*Math.PI)*5,z:-15,d:.95,st:o.st,c:o.c||FEST[i%FEST.length],R:o.R||6.5,sil:i%2}))};
  after(5.5,()=>ok()&&document.body.classList.add('quiet'));for(let i=0;i<230;i++)at(.4+i*.137+rnd(.1),()=>S(rnd(-27,27),{R:rnd(6,12)}));
  at(.8,()=>X.words(P(-1,13,-9),land()?5.4:3.1,'2027','#ffc23c',{n:2600,l:1.6,v:1.3}));fan(3.4,13,{st:'pistil'});fan(5.6,9,{st:'palm',c:[C.gold,C.orange],R:9});
